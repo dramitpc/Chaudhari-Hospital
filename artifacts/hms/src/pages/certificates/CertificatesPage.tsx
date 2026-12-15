@@ -180,6 +180,9 @@ function DatePickerField({
 }) {
   const [open, setOpen] = useState(false);
   const selected = value ? new Date(value + "T00:00:00") : undefined;
+  const currentYear = new Date().getFullYear();
+  const startMonth = new Date(Math.min(currentYear - 50, selected?.getFullYear() ?? currentYear), 0);
+  const endMonth = new Date(Math.max(currentYear + 10, (selected?.getFullYear() ?? currentYear) + 1), 11);
   return (
     <div className="space-y-1.5">
       <Label className="text-xs">{label}</Label>
@@ -212,6 +215,8 @@ function DatePickerField({
               setOpen(false);
             }}
             captionLayout="dropdown"
+            startMonth={startMonth}
+            endMonth={endMonth}
             defaultMonth={selected ?? new Date()}
           />
         </PopoverContent>

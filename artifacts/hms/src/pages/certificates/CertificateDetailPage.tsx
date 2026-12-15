@@ -33,6 +33,9 @@ const certTypeLabels: Record<string, string> = {
 function DateField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   const [open, setOpen] = useState(false);
   const selected = value ? new Date(value + "T00:00:00") : undefined;
+  const currentYear = new Date().getFullYear();
+  const startMonth = new Date(Math.min(currentYear - 50, selected?.getFullYear() ?? currentYear), 0);
+  const endMonth = new Date(Math.max(currentYear + 10, (selected?.getFullYear() ?? currentYear) + 1), 11);
   return (
     <div className="space-y-1.5">
       <Label className="text-xs">{label}</Label>
@@ -45,7 +48,7 @@ function DateField({ label, value, onChange }: { label: string; value: string; o
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="start">
-          <Calendar mode="single" selected={selected} onSelect={d => { onChange(d ? d.toLocaleDateString("en-CA") : ""); setOpen(false); }} captionLayout="dropdown" defaultMonth={selected ?? new Date()} />
+          <Calendar mode="single" selected={selected} onSelect={d => { onChange(d ? d.toLocaleDateString("en-CA") : ""); setOpen(false); }} captionLayout="dropdown" startMonth={startMonth} endMonth={endMonth} defaultMonth={selected ?? new Date()} />
         </PopoverContent>
       </Popover>
     </div>
