@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { eq, ilike, desc } from "drizzle-orm";
+import { and, eq, ilike, or } from "drizzle-orm";
 import { db, drugsTable } from "@workspace/db";
 import {
   ListDrugsQueryParams,
@@ -32,17 +32,23 @@ function formatDrug(d: typeof drugsTable.$inferSelect) {
 
 router.get("/drugs", authenticate, async (req, res): Promise<void> => {
   const params = ListDrugsQueryParams.safeParse(req.query);
-  const page = params.success && params.data.page ? Number(params.data.page) : 1;
-  const limit = params.success && params.data.limit ? Number(params.data.limit) : 50;
-  const search = params.success ? params.data.search : undefined;
+  const page = params.success && params.data.page ? Math.max(1, Number(params.data.page)) : 1;
+  const requestedLimit = params.success && params.data.limit ? Number(params.data.limit) : undefined;
+  const search = params.success ? params.data.search?.trim() : undefined;
 
-  let query = db.select().from(drugsTable).where(eq(drugsTable.isActive, true)).$dynamic();
-  if (search) query = query.where(ilike(drugsTable.name, `%${search}%`));
+  const whereClause = search
+    ? and(
+        eq(drugsTable.isActive, true),
+        or(ilike(drugsTable.name, `%${search}%`), ilike(drugsTable.genericName, `%${search}%`)),
+      )
+    : eq(drugsTable.isActive, true);
 
-  const all = await query.orderBy(drugsTable.name);
+  const all = await db.select().from(drugsTable).where(whereClause).orderBy(drugsTable.name);
   const total = all.length;
-  const data = all.slice((page - 1) * limit, page * limit).map(formatDrug);
-  res.json({ data, total, page, limit });
+  const hasLimit = requestedLimit !== undefined && Number.isFinite(requestedLimit) && requestedLimit > 0;
+  const limit = hasLimit ? requestedLimit : total;
+  const data = (hasLimit ? all.slice((page - 1) * limit, page * limit) : all).map(formatDrug);
+  res.json({ data, total, page: hasLimit ? page : 1, limit });
 });
 
 router.post("/drugs", authenticate, requireRole("admin", "doctor"), async (req, res): Promise<void> => {
